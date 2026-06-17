@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="SkyCast — Live weather dashboard powered by OpenWeatherMap" />
+  <title>SkyCast — Weather Dashboard</title>
+
+  <!-- Preconnect for faster font loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@200;300;400;600&display=swap" rel="stylesheet"/>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Animated sky background -->
+  <div class="sky-bg" aria-hidden="true">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="sun-orb"></div>
+  </div>
+
+  <!-- ── HEADER ── -->
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon" aria-hidden="true">☁</span>
+      <span class="logo-text">SkyCast</span>
+    </div>
+    <div class="header-right">
+      <time id="current-time" class="live-time" aria-live="polite"></time>
+      <div class="unit-toggle" role="group" aria-label="Temperature unit">
+        <button id="btn-celsius"    class="unit-btn active" onclick="toggleUnit('C')" aria-pressed="true">°C</button>
+        <span aria-hidden="true">/</span>
+        <button id="btn-fahrenheit" class="unit-btn"        onclick="toggleUnit('F')" aria-pressed="false">°F</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── SEARCH ── -->
+  <section class="search-section" aria-label="City search">
+    <div class="search-wrapper" role="search">
+      <input
+        type="search"
+        id="city-input"
+        class="search-input"
+        placeholder="Search a city — e.g. Nairobi, London, Tokyo…"
+        autocomplete="off"
+        aria-label="City name"
+        spellcheck="false"
+      />
+      <button class="search-btn" onclick="handleSearch()" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
+    </div>
+    <div id="error-msg" class="error-msg hidden" role="alert" aria-live="assertive"></div>
+  </section>
+
+  <!-- ── MAIN DASHBOARD ── -->
+  <main class="dashboard hidden" id="dashboard" aria-label="Weather dashboard">
+
+    <!-- Current Weather Card -->
+    <section class="current-card" aria-label="Current weather">
+      <div class="current-left">
+        <p class="city-name"    id="city-name">—</p>
+        <p class="country-name" id="country-name">—</p>
+        <div class="temp-display">
+          <span class="temp-value" id="temp-value">—</span>
+          <span class="temp-unit"  id="temp-unit">°C</span>
+        </div>
+        <p class="weather-desc" id="weather-desc">—</p>
+        <div class="feels-row">
+          <span>Feels like <strong id="feels-like">—</strong></span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span id="weather-date">—</span>
+        </div>
+      </div>
+      <div class="current-right">
+        <div class="weather-icon-wrap">
+          <img id="weather-icon" src="" alt="Weather icon" class="weather-icon" />
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span class="mini-label">Humidity</span>
+            <span class="mini-val" id="humidity">—</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Wind</span>
+            <span class="mini-val" id="wind">—</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Pressure</span>
+            <span class="mini-val" id="pressure">—</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Visibility</span>
+            <span class="mini-val" id="visibility">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Info Strip -->
+    <section class="info-strip" aria-label="Sun times and extras">
+      <div class="strip-item">
+        <span class="strip-icon" aria-hidden="true">🌅</span>
+        <span class="strip-label">Sunrise</span>
+        <span class="strip-val" id="sunrise">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-icon" aria-hidden="true">🌇</span>
+        <span class="strip-label">Sunset</span>
+        <span class="strip-val" id="sunset">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-icon" aria-hidden="true">🌡️</span>
+        <span class="strip-label">Min / Max</span>
+        <span class="strip-val" id="min-max">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-icon" aria-hidden="true">💧</span>
+        <span class="strip-label">Dew Point</span>
+        <span class="strip-val" id="dew-point">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-icon" aria-hidden="true">☁️</span>
+        <span class="strip-label">Cloud Cover</span>
+        <span class="strip-val" id="cloud-cover">—</span>
+      </div>
+    </section>
+
+    <!-- 5-Day Forecast -->
+    <section class="forecast-section" aria-label="5-day forecast">
+      <h2 class="section-title">5-Day Forecast</h2>
+      <div class="forecast-grid" id="forecast-grid">
+        <!-- filled by renderForecast() in app.js -->
+      </div>
+    </section>
+
+    <!-- Hourly Forecast -->
+    <section class="hourly-section" aria-label="Hourly forecast">
+      <h2 class="section-title">Hourly Today</h2>
+      <div class="hourly-scroll" id="hourly-scroll">
+        <!-- filled by renderHourly() in app.js -->
+      </div>
+    </section>
+
+    <!-- JSON Viewer -->
+    <section class="json-section" aria-label="Raw API response">
+      <div class="json-header">
+        <h2 class="section-title" style="margin:0">Raw API Response (JSON)</h2>
+        <button class="json-toggle-btn" onclick="toggleJson()">Show / Hide</button>
+      </div>
+      <pre class="json-box hidden" id="json-box" aria-label="JSON data"></pre>
+    </section>
+
+  </main>
+
+  <!-- ── EMPTY STATE ── -->
+  <div class="empty-state" id="empty-state" role="region" aria-label="Get started">
+    <div class="empty-icon" aria-hidden="true">🌤️</div>
+    <p class="empty-title">Search for a city to get started</p>
+    <p class="empty-sub">Live weather data powered by OpenWeatherMap API</p>
+    <div class="quick-cities">
+      <span class="quick-label">Try:</span>
+      <button class="quick-btn" onclick="quickSearch('Nairobi')">Nairobi</button>
+      <button class="quick-btn" onclick="quickSearch('London')">London</button>
+      <button class="quick-btn" onclick="quickSearch('Tokyo')">Tokyo</button>
+      <button class="quick-btn" onclick="quickSearch('New York')">New York</button>
+    </div>
+  </div>
+
+  <!-- ── LOADER ── -->
+  <div class="loader hidden" id="loader" role="status" aria-live="polite" aria-label="Loading weather data">
+    <div class="loader-ring" aria-hidden="true"></div>
+    <p>Fetching weather data…</p>
+  </div>
+
+  <footer class="footer">
+    <p>Data sourced from <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap API</a> · Built with HTML, CSS, JavaScript &amp; JSON</p>
+  </footer>
+
+  <!-- Scripts loaded in dependency order -->
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="helpers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
